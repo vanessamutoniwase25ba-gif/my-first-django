@@ -1,0 +1,145 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Banking Business Analytics Dashboard{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <script src="{% static 'js/chart.umd.min.js' %}"></script>
+    <script src="{% static 'js/dashboard_charts.js' %}"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-mark">BA</div>
+            <div>
+                <div class="brand-title">BankAnalytics</div>
+                <div class="brand-subtitle">Executive BI Portal (RWF)</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Analytics Modules</div>
+            <a href="{% url 'analytics:overview' %}{% if query_string %}?{{ query_string }}{% endif %}" class="nav-link {% if active_tab == 'overview' %}active{% endif %}">
+                <span class="nav-dot"></span> Executive Overview
+            </a>
+            <a href="{% url 'analytics:customers' %}{% if query_string %}?{{ query_string }}{% endif %}" class="nav-link {% if active_tab == 'customers' %}active{% endif %}">
+                <span class="nav-dot"></span> Customers &amp; Segments
+            </a>
+            <a href="{% url 'analytics:accounts' %}{% if query_string %}?{{ query_string }}{% endif %}" class="nav-link {% if active_tab == 'accounts' %}active{% endif %}">
+                <span class="nav-dot"></span> Accounts &amp; Deposits
+            </a>
+            <a href="{% url 'analytics:transactions' %}{% if query_string %}?{{ query_string }}{% endif %}" class="nav-link {% if active_tab == 'transactions' %}active{% endif %}">
+                <span class="nav-dot"></span> Transactions &amp; Digital
+            </a>
+            <a href="{% url 'analytics:loans' %}{% if query_string %}?{{ query_string }}{% endif %}" class="nav-link {% if active_tab == 'loans' %}active{% endif %}">
+                <span class="nav-dot"></span> Loans &amp; Credit Risk
+            </a>
+
+            <div class="nav-section-label">Case Study &amp; Governance</div>
+            <a href="{% url 'analytics:insights' %}{% if query_string %}?{{ query_string }}{% endif %}" class="nav-link {% if active_tab == 'insights' %}active{% endif %}">
+                <span class="nav-dot"></span> Quality, Insights &amp; Q&amp;A
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <strong>Banking Dashboard</strong>
+            12 Branches &bull; 2,000 Customers<br>
+            5 Segments &bull; Jan–Sep 2026 Txns
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h1 class="page-title">{% block page_title %}Executive Banking Dashboard{% endblock %}</h1>
+                <p class="page-subtitle">{% block page_subtitle %}Customers, deposits, digital channels, and loan risk across five banking segments{% endblock %}</p>
+            </div>
+            <div class="topbar-actions">
+                {% if filters.is_active %}
+                    <span class="badge badge-blue">Filters Active</span>
+                {% endif %}
+            </div>
+        </header>
+
+        <section class="filter-card">
+            <form method="get" class="filter-form">
+                <div class="filter-group">
+                    <label for="f-segment">Segment</label>
+                    <select id="f-segment" name="segment">
+                        <option value="">All Segments</option>
+                        {% for opt in filter_options.segments %}
+                            <option value="{{ opt }}" {% if filters.segment == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="f-region">Region</label>
+                    <select id="f-region" name="region">
+                        <option value="">All Regions</option>
+                        {% for opt in filter_options.regions %}
+                            <option value="{{ opt }}" {% if filters.region == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="f-gender">Gender</label>
+                    <select id="f-gender" name="gender">
+                        <option value="">All Genders</option>
+                        {% for opt in filter_options.genders %}
+                            <option value="{{ opt }}" {% if filters.gender == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="f-account-type">Account Type</label>
+                    <select id="f-account-type" name="account_type">
+                        <option value="">All Types</option>
+                        {% for opt in filter_options.account_types %}
+                            <option value="{{ opt }}" {% if filters.account_type == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="f-channel">Channel</label>
+                    <select id="f-channel" name="channel">
+                        <option value="">All Channels</option>
+                        {% for opt in filter_options.channels %}
+                            <option value="{{ opt }}" {% if filters.channel == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="f-loan-status">Loan Status</label>
+                    <select id="f-loan-status" name="loan_status">
+                        <option value="">All Statuses</option>
+                        {% for opt in filter_options.loan_statuses %}
+                            <option value="{{ opt }}" {% if filters.loan_status == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">Apply</button>
+                    <a href="{{ request.path }}" class="btn btn-outline">Reset</a>
+                </div>
+            </form>
+        </section>
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+{% if chart_payload_json %}
+<script id="chart-payload" type="application/json">{{ chart_payload_json|safe }}</script>
+{% endif %}
+{% block extra_js %}{% endblock %}
+</body>
+</html>

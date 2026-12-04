@@ -1,0 +1,3 @@
+Be ready to explain: why you chose metrics; how you defined digital adoption; which segment you would prioritize;
+data-quality issues; how you handled missing values; customer vs account; highest-risk segment; additional data needed;
+and what you would analyze next.

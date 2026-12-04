@@ -1,0 +1,228 @@
+{% extends "analytics/base.html" %}
+{% load humanize bank_filters %}
+
+{% block title %}Executive Overview | BankAnalytics{% endblock %}
+{% block page_title %}Executive Banking Overview{% endblock %}
+{% block page_subtitle %}Portfolio summary across Customers, Deposits, Channels, and Loans (in RWF){% endblock %}
+
+{% block content %}
+{% include "analytics/partials/kpi_strip.html" %}
+
+<div class="insight-banner">
+    <div>
+        <h3>Executive Key Takeaway: Volume vs. Value &amp; Risk Concentration</h3>
+        <p>
+            Retail drives 49.7% of customer count but Corporate &amp; Institutional Banking hold 63.5% of deposit balances.
+            Digital adoption sits at {{ kpis.digital_adoption_pct }}%, while NPL exposure ({{ kpis.npl_ratio_pct }}% overall) is highest in SME and Agribusiness (7.4%).
+        </p>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Deposits vs. Loan Outstanding by Segment</h2>
+                <p class="card-subtitle">Million RWF across all five customer segments</p>
+            </div>
+            <span class="badge badge-blue">5 Segments</span>
+        </div>
+        <div class="chart-box">
+            <canvas id="segBalanceLoanChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Monthly Transaction Trend &amp; Digital Share</h2>
+                <p class="card-subtitle">Digital (Mobile + Internet) vs Traditional volume (Jan–Sep 2026)</p>
+            </div>
+            <span class="badge badge-navy">{{ kpis.digital_adoption_pct }}% Digital</span>
+        </div>
+        <div class="chart-box">
+            <canvas id="monthlyTrendChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid-3">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Regional Deposits &amp; Loans</h2>
+                <p class="card-subtitle">Million RWF by geographic region</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="regionalChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Channel Transaction Mix</h2>
+                <p class="card-subtitle">Transaction count across all banking channels</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="channelMixChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Loan Portfolio by Status</h2>
+                <p class="card-subtitle">Outstanding balance (Million RWF)</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="loanStatusChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Segment Performance Summary Matrix</h2>
+            <p class="card-subtitle">Cross-domain comparison of customers, deposits, transactions, digital usage, and credit risk</p>
+        </div>
+        <a href="{% url 'analytics:customers' %}{% if query_string %}?{{ query_string }}{% endif %}" class="btn btn-outline">Deep Dive Segments</a>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Segment</th>
+                    <th class="num">Customers</th>
+                    <th class="num">Cust %</th>
+                    <th class="num">Total Balance</th>
+                    <th class="num">Avg Bal / Cust</th>
+                    <th class="num">Transactions</th>
+                    <th class="num">Digital %</th>
+                    <th class="num">Borrowers</th>
+                    <th class="num">Loan Outstanding</th>
+                    <th class="num">NPL %</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in segment_matrix %}
+                <tr>
+                    <td><strong>{{ row.segment }}</strong></td>
+                    <td class="num">{{ row.customers|intcomma }}</td>
+                    <td class="num">{{ row.customer_share_pct }}%</td>
+                    <td class="num">{{ row.total_balance|rwf_compact }}</td>
+                    <td class="num">{{ row.avg_balance_per_customer|rwf_compact }}</td>
+                    <td class="num">{{ row.transactions|intcomma }}</td>
+                    <td class="num">
+                        <span class="mini-bar-bg"><span class="mini-bar-fill" style="width: {{ row.digital_pct }}%;"></span></span>
+                        {{ row.digital_pct }}%
+                    </td>
+                    <td class="num">{{ row.borrowers|intcomma }}</td>
+                    <td class="num">{{ row.loan_outstanding|rwf_compact }}</td>
+                    <td class="num">
+                        <span class="badge {% if row.npl_pct >= 7 %}badge-risk{% elif row.npl_pct >= 5 %}badge-warn{% else %}badge-ok{% endif %}">
+                            {{ row.npl_pct }}%
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const p = getPayload();
+if (p.segments) {
+    createChart("segBalanceLoanChart", {
+        type: "bar",
+        data: {
+            labels: p.segments.labels,
+            datasets: [
+                { label: "Total Deposits (M RWF)", data: p.segments.balances_m, backgroundColor: BANK_COLORS.blue, borderRadius: 5 },
+                { label: "Loan Outstanding (M RWF)", data: p.segments.loans_m, backgroundColor: BANK_COLORS.navy, borderRadius: 5 },
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+}
+if (p.monthly) {
+    createChart("monthlyTrendChart", {
+        type: "bar",
+        data: {
+            labels: p.monthly.labels,
+            datasets: [
+                { label: "Digital Txns", data: p.monthly.digital_count, backgroundColor: BANK_COLORS.blue, stack: "s1", borderRadius: 3 },
+                { label: "Traditional Txns", data: p.monthly.traditional_count, backgroundColor: BANK_COLORS.blueTint, stack: "s1", borderRadius: 3 },
+                {
+                    type: "line",
+                    label: "Digital Adoption %",
+                    data: p.monthly.digital_pct,
+                    yAxisID: "y1",
+                    borderColor: BANK_COLORS.navy,
+                    backgroundColor: BANK_COLORS.navy,
+                    tension: 0.3,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { stacked: true, beginAtZero: true },
+                y1: { position: "right", min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: v => v + "%" } }
+            }
+        }
+    });
+}
+if (p.regions) {
+    createChart("regionalChart", {
+        type: "bar",
+        data: {
+            labels: p.regions.labels,
+            datasets: [
+                { label: "Deposits (M RWF)", data: p.regions.balances_m, backgroundColor: BANK_COLORS.blue, borderRadius: 4 },
+                { label: "Loans (M RWF)", data: p.regions.loans_m, backgroundColor: BANK_COLORS.navy, borderRadius: 4 }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+}
+if (p.channels) {
+    createChart("channelMixChart", {
+        type: "bar",
+        data: {
+            labels: p.channels.labels,
+            datasets: [{
+                label: "Transactions",
+                data: p.channels.counts,
+                backgroundColor: p.channels.is_digital.map(d => d ? BANK_COLORS.blue : BANK_COLORS.blueLight),
+                borderRadius: 5
+            }]
+        },
+        options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+}
+if (p.loan_status) {
+    createChart("loanStatusChart", {
+        type: "doughnut",
+        data: {
+            labels: p.loan_status.labels,
+            datasets: [{
+                data: p.loan_status.outstanding_m,
+                backgroundColor: [BANK_COLORS.blue, BANK_COLORS.warn, BANK_COLORS.risk],
+                borderWidth: 2,
+                borderColor: "#FFFFFF"
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: "62%" }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,250 @@
+{% extends "analytics/base.html" %}
+{% load humanize bank_filters %}
+
+{% block title %}Accounts & Deposits | BankAnalytics{% endblock %}
+{% block page_title %}Accounts &amp; Deposit Portfolio{% endblock %}
+{% block page_subtitle %}Account types, dormancy tracking, customer count vs. balance value, and Top 10 depositors{% endblock %}
+
+{% block content %}
+{% include "analytics/partials/kpi_strip.html" %}
+
+<div class="insight-banner">
+    <div>
+        <h3>Multi-Account Relationship Insight</h3>
+        <p>
+            {{ acct_analytics.multi_account_customers|intcomma }} customers hold multiple deposit accounts ({{ kpis.account_count|intcomma }} total accounts across {{ acct_analytics.total_customers_in_scope|intcomma }} customers).
+            Dormant accounts stand at {{ kpis.dormant_accounts|intcomma }} ({{ kpis.dormant_pct }}% of accounts), representing a targeted reactivation opportunity.
+        </p>
+    </div>
+    <span class="badge badge-blue" style="background:#FFFFFF; color:#011B39;">Avg Account: {{ kpis.avg_account_balance|rwf_compact }}</span>
+</div>
+
+<div class="grid-3">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Customer Share vs. Deposit Value Share</h2>
+                <p class="card-subtitle">% of customers vs % of total RWF deposits by segment</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="countVsValueChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Balances by Account Type</h2>
+                <p class="card-subtitle">Total deposit balance (Million RWF)</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="accountTypeChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Regional Deposit Concentration</h2>
+                <p class="card-subtitle">Million RWF across regions</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="regionalBalanceChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Top 10 Customers by Total Deposit Balance</h2>
+                <p class="card-subtitle">Aggregated across all accounts owned by each Customer_ID</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Customer ID</th>
+                        <th>Segment</th>
+                        <th>Region</th>
+                        <th class="num">Accounts</th>
+                        <th class="num">Total Balance</th>
+                        <th class="num">Share</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in acct_analytics.top_customers %}
+                    <tr>
+                        <td><strong>{{ c.rank }}</strong></td>
+                        <td>{{ c.customer_id }}</td>
+                        <td><span class="badge badge-blue">{{ c.customer__segment }}</span></td>
+                        <td>{{ c.customer__region }}</td>
+                        <td class="num">{{ c.account_count }}</td>
+                        <td class="num"><strong>{{ c.total_balance|rwf_exact }}</strong></td>
+                        <td class="num">{{ c.share_pct }}%</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7">No accounts in scope.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Account Type &amp; Status Breakdown</h2>
+                <p class="card-subtitle">Savings, Current, and Fixed Deposit performance</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Account Type</th>
+                        <th class="num">Accounts</th>
+                        <th class="num">Total Balance</th>
+                        <th class="num">Avg Balance</th>
+                        <th class="num">Balance Share</th>
+                        <th class="num">Dormant</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in acct_analytics.by_type %}
+                    <tr>
+                        <td><strong>{{ t.account_type }}</strong></td>
+                        <td class="num">{{ t.count|intcomma }} ({{ t.count_pct }}%)</td>
+                        <td class="num">{{ t.total_balance|rwf_compact }}</td>
+                        <td class="num">{{ t.avg_balance|rwf_compact }}</td>
+                        <td class="num">{{ t.balance_pct }}%</td>
+                        <td class="num">{{ t.dormant_count|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div style="margin-top: 16px;" class="table-wrap">
+            <h3 class="card-title" style="font-size: 13.5px; margin-bottom: 8px;">Account Status Summary</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Status</th>
+                        <th class="num">Count</th>
+                        <th class="num">Count %</th>
+                        <th class="num">Balance</th>
+                        <th class="num">Balance %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in acct_analytics.by_status %}
+                    <tr>
+                        <td><span class="badge {% if s.account_status == 'Active' %}badge-ok{% else %}badge-warn{% endif %}">{{ s.account_status }}</span></td>
+                        <td class="num">{{ s.count|intcomma }}</td>
+                        <td class="num">{{ s.count_pct }}%</td>
+                        <td class="num">{{ s.total_balance|rwf_compact }}</td>
+                        <td class="num">{{ s.balance_pct }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-toolbar">
+        <div>
+            <h2 class="card-title">Account Ledger</h2>
+            <p class="card-subtitle">Individual deposit accounts sorted by balance</p>
+        </div>
+        <form method="get" class="search-form">
+            {% if filters.segment %}<input type="hidden" name="segment" value="{{ filters.segment }}">{% endif %}
+            {% if filters.region %}<input type="hidden" name="region" value="{{ filters.region }}">{% endif %}
+            {% if filters.gender %}<input type="hidden" name="gender" value="{{ filters.gender }}">{% endif %}
+            {% if filters.account_type %}<input type="hidden" name="account_type" value="{{ filters.account_type }}">{% endif %}
+            {% if filters.channel %}<input type="hidden" name="channel" value="{{ filters.channel }}">{% endif %}
+            {% if filters.loan_status %}<input type="hidden" name="loan_status" value="{{ filters.loan_status }}">{% endif %}
+            <input class="search-input" type="text" name="q" value="{{ search_q }}" placeholder="Search Account ID, Customer ID...">
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Account ID</th>
+                    <th>Customer ID</th>
+                    <th>Segment</th>
+                    <th>Region</th>
+                    <th>Account Type</th>
+                    <th>Status</th>
+                    <th class="num">Balance (RWF)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in page_obj %}
+                <tr>
+                    <td><strong>{{ a.account_id }}</strong></td>
+                    <td>{{ a.customer_id }}</td>
+                    <td>{{ a.segment }}</td>
+                    <td>{{ a.region }}</td>
+                    <td>{{ a.account_type }}</td>
+                    <td><span class="badge {% if a.account_status == 'Active' %}badge-ok{% else %}badge-warn{% endif %}">{{ a.account_status }}</span></td>
+                    <td class="num">{{ a.balance|rwf_exact }}{% if a.balance_imputed %} <span class="badge badge-warn">Imputed</span>{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">No accounts match the active filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "analytics/partials/pagination.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const p = getPayload();
+if (p.count_vs_value) {
+    createChart("countVsValueChart", {
+        type: "bar",
+        data: {
+            labels: p.count_vs_value.labels,
+            datasets: [
+                { label: "% of Customers", data: p.count_vs_value.customer_share, backgroundColor: BANK_COLORS.blueLight, borderRadius: 4 },
+                { label: "% of Deposits", data: p.count_vs_value.balance_share, backgroundColor: BANK_COLORS.blue, borderRadius: 4 }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: v => v + "%" } } } }
+    });
+}
+if (p.account_types) {
+    createChart("accountTypeChart", {
+        type: "doughnut",
+        data: {
+            labels: p.account_types.labels,
+            datasets: [{ data: p.account_types.balances_m, backgroundColor: [BANK_COLORS.blue, BANK_COLORS.navy, BANK_COLORS.blueLight], borderWidth: 2, borderColor: "#FFFFFF" }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: "62%" }
+    });
+}
+if (p.regional_balances) {
+    createChart("regionalBalanceChart", {
+        type: "bar",
+        data: {
+            labels: p.regional_balances.labels,
+            datasets: [{ label: "Deposits (M RWF)", data: p.regional_balances.balances_m, backgroundColor: BANK_COLORS.navy, borderRadius: 5 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+}
+</script>
+{% endblock %}

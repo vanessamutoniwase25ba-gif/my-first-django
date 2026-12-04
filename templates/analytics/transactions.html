@@ -1,0 +1,262 @@
+{% extends "analytics/base.html" %}
+{% load humanize bank_filters %}
+
+{% block title %}Transactions & Digital | BankAnalytics{% endblock %}
+{% block page_title %}Transactions &amp; Digital Channel Adoption{% endblock %}
+{% block page_subtitle %}Channel mix, transaction types, monthly trends, and Mobile + Internet digital adoption by segment{% endblock %}
+
+{% block content %}
+{% include "analytics/partials/kpi_strip.html" %}
+
+<div class="insight-banner">
+    <div>
+        <h3>Digital Adoption Definition &amp; Performance</h3>
+        <p>
+            Digital channels (<strong>Mobile + Internet</strong>) represent <strong>{{ kpis.digital_adoption_pct }}%</strong> of transaction count ({{ kpis.digital_count|intcomma }} txns) and <strong>{{ kpis.digital_value_pct }}%</strong> of value ({{ kpis.digital_value|rwf_compact }}).
+            The remaining transactions flow through Branch, ATM, POS, Agent, and Unknown channels.
+        </p>
+    </div>
+    <span class="badge badge-blue" style="background:#FFFFFF; color:#011B39;">Avg Txn: {{ kpis.avg_txn_amount|rwf_compact }}</span>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Monthly Volume &amp; Digital Adoption Trend</h2>
+                <p class="card-subtitle">Digital vs Traditional transaction volume and Digital % (Jan–Sep 2026)</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="monthlyTxnChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Digital Usage by Customer Segment</h2>
+                <p class="card-subtitle">Mobile + Internet share (%) across all five segments</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="segDigitalChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Channel Volume &amp; Value Comparison</h2>
+                <p class="card-subtitle">Transaction count vs. value (Million RWF) by channel</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="channelDetailChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Transaction Value by Type</h2>
+                <p class="card-subtitle">Payment, Transfer, Deposit, Withdrawal, and Loan Repayment</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="typeChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Channel Breakdown Table</h2>
+                <p class="card-subtitle">Digital channels flagged for cost-to-serve comparison</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Channel</th>
+                        <th>Category</th>
+                        <th class="num">Count</th>
+                        <th class="num">Count %</th>
+                        <th class="num">Total Value</th>
+                        <th class="num">Avg Txn</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ch in channel_rows %}
+                    <tr>
+                        <td><strong>{{ ch.channel }}</strong></td>
+                        <td>
+                            {% if ch.is_digital %}
+                                <span class="badge badge-blue">Digital</span>
+                            {% elif ch.channel == "Unknown" %}
+                                <span class="badge badge-warn">Unclassified</span>
+                            {% else %}
+                                <span class="badge badge-navy">Traditional</span>
+                            {% endif %}
+                        </td>
+                        <td class="num">{{ ch.count|intcomma }}</td>
+                        <td class="num">{{ ch.count_pct }}%</td>
+                        <td class="num">{{ ch.value|rwf_compact }}</td>
+                        <td class="num">{{ ch.avg_amount|rwf_compact }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Transaction Type Summary</h2>
+                <p class="card-subtitle">Volume, value share, and digital adoption per transaction type</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th class="num">Count</th>
+                        <th class="num">Total Value</th>
+                        <th class="num">Value %</th>
+                        <th class="num">Digital %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in type_rows %}
+                    <tr>
+                        <td><strong>{{ t.transaction_type }}</strong></td>
+                        <td class="num">{{ t.count|intcomma }}</td>
+                        <td class="num">{{ t.value|rwf_compact }}</td>
+                        <td class="num">{{ t.value_pct }}%</td>
+                        <td class="num">{{ t.digital_pct }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-toolbar">
+        <div>
+            <h2 class="card-title">Transaction Ledger</h2>
+            <p class="card-subtitle">Most recent transactions matching active filters</p>
+        </div>
+        <form method="get" class="search-form">
+            {% if filters.segment %}<input type="hidden" name="segment" value="{{ filters.segment }}">{% endif %}
+            {% if filters.region %}<input type="hidden" name="region" value="{{ filters.region }}">{% endif %}
+            {% if filters.gender %}<input type="hidden" name="gender" value="{{ filters.gender }}">{% endif %}
+            {% if filters.account_type %}<input type="hidden" name="account_type" value="{{ filters.account_type }}">{% endif %}
+            {% if filters.channel %}<input type="hidden" name="channel" value="{{ filters.channel }}">{% endif %}
+            {% if filters.loan_status %}<input type="hidden" name="loan_status" value="{{ filters.loan_status }}">{% endif %}
+            <input class="search-input" type="text" name="q" value="{{ search_q }}" placeholder="Search Txn ID, Customer ID, Channel...">
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Txn ID</th>
+                    <th>Date</th>
+                    <th>Customer ID</th>
+                    <th>Segment</th>
+                    <th>Type</th>
+                    <th>Channel</th>
+                    <th>Digital</th>
+                    <th class="num">Amount (RWF)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in page_obj %}
+                <tr>
+                    <td><strong>{{ tx.transaction_id }}</strong></td>
+                    <td>{{ tx.transaction_date|date:"Y-m-d" }}</td>
+                    <td>{{ tx.customer_id }}</td>
+                    <td>{{ tx.segment }}</td>
+                    <td>{{ tx.transaction_type }}</td>
+                    <td>{{ tx.channel }}{% if tx.channel_missing_raw %} <span class="badge badge-warn">Raw Blank</span>{% endif %}</td>
+                    <td>{% if tx.is_digital %}<span class="badge badge-blue">Yes</span>{% else %}<span class="badge badge-navy">No</span>{% endif %}</td>
+                    <td class="num">{{ tx.amount|rwf_exact }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8">No transactions match the active filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "analytics/partials/pagination.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const p = getPayload();
+if (p.monthly) {
+    createChart("monthlyTxnChart", {
+        type: "bar",
+        data: {
+            labels: p.monthly.labels,
+            datasets: [
+                { label: "Digital Txns", data: p.monthly.digital_count, backgroundColor: BANK_COLORS.blue, stack: "s1" },
+                { label: "Traditional Txns", data: p.monthly.traditional_count, backgroundColor: BANK_COLORS.blueTint, stack: "s1" },
+                { type: "line", label: "Digital %", data: p.monthly.digital_pct, yAxisID: "y1", borderColor: BANK_COLORS.navy, backgroundColor: BANK_COLORS.navy, tension: 0.3 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { stacked: true, beginAtZero: true },
+                y1: { position: "right", min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: v => v + "%" } }
+            }
+        }
+    });
+}
+if (p.segment_digital) {
+    createChart("segDigitalChart", {
+        type: "bar",
+        data: {
+            labels: p.segment_digital.labels,
+            datasets: [{ label: "Digital Adoption %", data: p.segment_digital.digital_pct, backgroundColor: BANK_COLORS.blue, borderRadius: 5 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 60, ticks: { callback: v => v + "%" } } }, plugins: { legend: { display: false } } }
+    });
+}
+if (p.channels) {
+    createChart("channelDetailChart", {
+        type: "bar",
+        data: {
+            labels: p.channels.labels,
+            datasets: [
+                { label: "Value (M RWF)", data: p.channels.values_m, backgroundColor: BANK_COLORS.navy, borderRadius: 4 },
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+}
+if (p.types) {
+    createChart("typeChart", {
+        type: "doughnut",
+        data: {
+            labels: p.types.labels,
+            datasets: [{ data: p.types.values_m, backgroundColor: [BANK_COLORS.navy, BANK_COLORS.blue, BANK_COLORS.blueMid, BANK_COLORS.blueLight, BANK_COLORS.blueTint], borderWidth: 2, borderColor: "#FFFFFF" }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: "60%" }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% load humanize bank_filters %}
+<section class="kpi-grid">
+    <div class="kpi-card navy-accent">
+        <div class="kpi-label">Total Customers</div>
+        <div class="kpi-value">{{ kpis.customer_count|intcomma }}</div>
+        <div class="kpi-meta">Avg Age {{ kpis.avg_age }} yrs &bull; Tenure {{ kpis.avg_tenure }} yrs</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-label">Total Deposit Balance</div>
+        <div class="kpi-value">{{ kpis.total_balance|rwf_compact }}</div>
+        <div class="kpi-meta">{{ kpis.account_count|intcomma }} accounts &bull; Avg {{ kpis.avg_balance_per_customer|rwf_compact }}/cust</div>
+    </div>
+
+    <div class="kpi-card navy-accent">
+        <div class="kpi-label">Transactions &amp; Digital</div>
+        <div class="kpi-value">{{ kpis.txn_count|intcomma }} txns</div>
+        <div class="kpi-meta">{{ kpis.txn_value|rwf_compact }} &bull; <strong>{{ kpis.digital_adoption_pct }}%</strong> Digital</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-label">Loan Outstanding &amp; NPL</div>
+        <div class="kpi-value">{{ kpis.total_outstanding|rwf_compact }}</div>
+        <div class="kpi-meta">{{ kpis.borrowers|intcomma }} borrowers &bull; NPL Ratio <strong>{{ kpis.npl_ratio_pct }}%</strong></div>
+    </div>
+</section>

@@ -1,0 +1,295 @@
+{% extends "analytics/base.html" %}
+{% load humanize bank_filters %}
+
+{% block title %}Loans & Credit Risk | BankAnalytics{% endblock %}
+{% block page_title %}Loan Portfolio &amp; Credit Risk Analysis{% endblock %}
+{% block page_subtitle %}Loan book size, borrowers, loan types, regional risk, Watch-list exposure, and NPL ratio{% endblock %}
+
+{% block content %}
+{% include "analytics/partials/kpi_strip.html" %}
+
+<div class="insight-banner">
+    <div>
+        <h3>NPL Ratio Definition &amp; Two Priority Risk Actions</h3>
+        <p>
+            <strong>NPL Ratio = Non-Performing Outstanding Balance / Total Outstanding Balance</strong> ({{ kpis.npl_outstanding|rwf_compact }} / {{ kpis.total_outstanding|rwf_compact }} = <strong>{{ kpis.npl_ratio_pct }}%</strong>; Watch exposure is {{ kpis.watch_ratio_pct }}%).
+            <strong>Action 1:</strong> Trigger early-warning restructuring on Watch-list SME &amp; Agribusiness loans before default.
+            <strong>Action 2:</strong> Audit the {{ loan_analytics.over_principal_count }} facilities where Outstanding Balance exceeds disbursed Loan Amount.
+        </p>
+    </div>
+    <span class="badge badge-blue" style="background:#FFFFFF; color:#011B39;">Avg Loan: {{ kpis.avg_loan_size|rwf_compact }}</span>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Loan Outstanding &amp; NPL % by Segment</h2>
+                <p class="card-subtitle">Outstanding balance (M RWF) vs Non-Performing Loan ratio (%)</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="segNplChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Outstanding Exposure by Loan Type</h2>
+                <p class="card-subtitle">Personal, Business, Agriculture, Mortgage, and Asset Finance</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="loanTypeChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Regional Loan Exposure &amp; NPL %</h2>
+                <p class="card-subtitle">Outstanding balance (M RWF) and credit quality by region</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="regionalNplChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Portfolio Status &amp; Loan Type Summary</h2>
+                <p class="card-subtitle">Performing, Watch, and Non-Performing exposure breakdown</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Status</th>
+                        <th class="num">Loans</th>
+                        <th class="num">Original Amount</th>
+                        <th class="num">Outstanding</th>
+                        <th class="num">Share</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for st in loan_analytics.by_status %}
+                    <tr>
+                        <td>
+                            <span class="badge {% if st.loan_status == 'Performing' %}badge-ok{% elif st.loan_status == 'Watch' %}badge-warn{% else %}badge-risk{% endif %}">
+                                {{ st.loan_status }}
+                            </span>
+                        </td>
+                        <td class="num">{{ st.count|intcomma }}</td>
+                        <td class="num">{{ st.loan_amount|rwf_compact }}</td>
+                        <td class="num"><strong>{{ st.outstanding|rwf_compact }}</strong></td>
+                        <td class="num">{{ st.outstanding_pct }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div style="margin-top: 16px;" class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Loan Type</th>
+                        <th class="num">Loans</th>
+                        <th class="num">Avg Loan</th>
+                        <th class="num">Outstanding</th>
+                        <th class="num">NPL %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lt in loan_analytics.by_type %}
+                    <tr>
+                        <td><strong>{{ lt.loan_type }}</strong></td>
+                        <td class="num">{{ lt.count|intcomma }}</td>
+                        <td class="num">{{ lt.avg_loan|rwf_compact }}</td>
+                        <td class="num">{{ lt.outstanding|rwf_compact }}</td>
+                        <td class="num">{{ lt.npl_pct }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Priority Recovery &amp; Watch-List Exposures (Top 15)</h2>
+            <p class="card-subtitle">Largest Non-Performing and Watch loans requiring active credit workout</p>
+        </div>
+        <span class="badge badge-risk">Action Queue</span>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Loan ID</th>
+                    <th>Customer ID</th>
+                    <th>Segment</th>
+                    <th>Region</th>
+                    <th>Loan Type</th>
+                    <th>Disbursed</th>
+                    <th>Status</th>
+                    <th class="num">Loan Amount</th>
+                    <th class="num">Outstanding Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ln in loan_analytics.top_risk_loans %}
+                <tr>
+                    <td><strong>{{ ln.loan_id }}</strong></td>
+                    <td>{{ ln.customer_id }}</td>
+                    <td>{{ ln.segment }}</td>
+                    <td>{{ ln.region }}</td>
+                    <td>{{ ln.loan_type }}</td>
+                    <td>{{ ln.disbursement_date|date:"Y-m-d" }}</td>
+                    <td>
+                        <span class="badge {% if ln.loan_status == 'Watch' %}badge-warn{% else %}badge-risk{% endif %}">{{ ln.loan_status }}</span>
+                        {% if ln.is_over_principal %}<span class="badge badge-navy">&gt; Principal</span>{% endif %}
+                    </td>
+                    <td class="num">{{ ln.loan_amount|rwf_exact }}</td>
+                    <td class="num"><strong>{{ ln.outstanding_balance|rwf_exact }}</strong></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9">No Watch or Non-Performing loans in the active filter.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-toolbar">
+        <div>
+            <h2 class="card-title">Full Loan Portfolio Ledger</h2>
+            <p class="card-subtitle">All credit facilities sorted by outstanding balance</p>
+        </div>
+        <form method="get" class="search-form">
+            {% if filters.segment %}<input type="hidden" name="segment" value="{{ filters.segment }}">{% endif %}
+            {% if filters.region %}<input type="hidden" name="region" value="{{ filters.region }}">{% endif %}
+            {% if filters.gender %}<input type="hidden" name="gender" value="{{ filters.gender }}">{% endif %}
+            {% if filters.account_type %}<input type="hidden" name="account_type" value="{{ filters.account_type }}">{% endif %}
+            {% if filters.channel %}<input type="hidden" name="channel" value="{{ filters.channel }}">{% endif %}
+            {% if filters.loan_status %}<input type="hidden" name="loan_status" value="{{ filters.loan_status }}">{% endif %}
+            <input class="search-input" type="text" name="q" value="{{ search_q }}" placeholder="Search Loan ID, Customer ID, Type...">
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Loan ID</th>
+                    <th>Customer ID</th>
+                    <th>Segment</th>
+                    <th>Region</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Disbursement</th>
+                    <th class="num">Loan Amount</th>
+                    <th class="num">Outstanding</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ln in page_obj %}
+                <tr>
+                    <td><strong>{{ ln.loan_id }}</strong></td>
+                    <td>{{ ln.customer_id }}</td>
+                    <td>{{ ln.segment }}</td>
+                    <td>{{ ln.region }}</td>
+                    <td>{{ ln.loan_type }}</td>
+                    <td>
+                        <span class="badge {% if ln.loan_status == 'Performing' %}badge-ok{% elif ln.loan_status == 'Watch' %}badge-warn{% else %}badge-risk{% endif %}">
+                            {{ ln.loan_status }}
+                        </span>
+                    </td>
+                    <td>{{ ln.disbursement_date|date:"Y-m-d" }}</td>
+                    <td class="num">{{ ln.loan_amount|rwf_exact }}</td>
+                    <td class="num">{{ ln.outstanding_balance|rwf_exact }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9">No loans match the active filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "analytics/partials/pagination.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const p = getPayload();
+if (p.segment_npl) {
+    createChart("segNplChart", {
+        type: "bar",
+        data: {
+            labels: p.segment_npl.labels,
+            datasets: [
+                { label: "Outstanding (M RWF)", data: p.segment_npl.outstanding_m, backgroundColor: BANK_COLORS.blue, borderRadius: 5 },
+                { type: "line", label: "NPL %", data: p.segment_npl.npl_pct, yAxisID: "y1", borderColor: BANK_COLORS.risk, backgroundColor: BANK_COLORS.risk, tension: 0.25 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true },
+                y1: { position: "right", min: 0, max: 15, grid: { drawOnChartArea: false }, ticks: { callback: v => v + "%" } }
+            }
+        }
+    });
+}
+if (p.types) {
+    createChart("loanTypeChart", {
+        type: "bar",
+        data: {
+            labels: p.types.labels,
+            datasets: [
+                { label: "Outstanding (M RWF)", data: p.types.outstanding_m, backgroundColor: BANK_COLORS.navy, borderRadius: 5 },
+                { type: "line", label: "NPL %", data: p.types.npl_pct, yAxisID: "y1", borderColor: BANK_COLORS.risk, backgroundColor: BANK_COLORS.risk, tension: 0.25 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true },
+                y1: { position: "right", min: 0, max: 15, grid: { drawOnChartArea: false }, ticks: { callback: v => v + "%" } }
+            }
+        }
+    });
+}
+if (p.regional_npl) {
+    createChart("regionalNplChart", {
+        type: "bar",
+        data: {
+            labels: p.regional_npl.labels,
+            datasets: [
+                { label: "Outstanding (M RWF)", data: p.regional_npl.outstanding_m, backgroundColor: BANK_COLORS.blueLight, borderRadius: 4 },
+                { type: "line", label: "NPL %", data: p.regional_npl.npl_pct, yAxisID: "y1", borderColor: BANK_COLORS.navy, backgroundColor: BANK_COLORS.navy, tension: 0.25 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true },
+                y1: { position: "right", min: 0, max: 15, grid: { drawOnChartArea: false }, ticks: { callback: v => v + "%" } }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

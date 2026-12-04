@@ -1,0 +1,218 @@
+{% extends "analytics/base.html" %}
+{% load humanize bank_filters %}
+
+{% block title %}Customers & Segments | BankAnalytics{% endblock %}
+{% block page_title %}Customer Profile &amp; Segment Comparison{% endblock %}
+{% block page_subtitle %}Demographics, age cohorts, relationship tenure, branch footprint, and growth opportunities{% endblock %}
+
+{% block content %}
+{% include "analytics/partials/kpi_strip.html" %}
+
+<div class="insight-banner">
+    <div>
+        <h3>Growth Opportunity: Expanding High-Value SME &amp; Youth Digital Onboarding</h3>
+        <p>
+            Young adults (18–35) represent a major demographic base for digital cross-sell, while Corporate &amp; Institutional Banking deliver 10–12x higher deposit balances per customer than Retail.
+        </p>
+    </div>
+    <span class="badge badge-blue" style="background:#FFFFFF; color:#011B39;">2,000 Unique Customers</span>
+</div>
+
+<div class="grid-3">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Age Group Distribution</h2>
+                <p class="card-subtitle">Customer count by age bracket</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="ageChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Customer Tenure Cohorts</h2>
+                <p class="card-subtitle">Years since onboarding (avg {{ kpis.avg_tenure }} yrs)</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="tenureChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Gender Split</h2>
+                <p class="card-subtitle">Customer share across selected scope</p>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="genderChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Segment Demographics &amp; Engagement Matrix</h2>
+                <p class="card-subtitle">Customer count, age, tenure, balances, transactions, and credit across all 5 segments</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Segment</th>
+                        <th class="num">Customers</th>
+                        <th class="num">Avg Age</th>
+                        <th class="num">Avg Tenure</th>
+                        <th class="num">Accounts</th>
+                        <th class="num">Avg Bal / Cust</th>
+                        <th class="num">Digital %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in segment_matrix %}
+                    <tr>
+                        <td><strong>{{ row.segment }}</strong></td>
+                        <td class="num">{{ row.customers|intcomma }} ({{ row.customer_share_pct }}%)</td>
+                        <td class="num">{{ row.avg_age }} yrs</td>
+                        <td class="num">{{ row.avg_tenure }} yrs</td>
+                        <td class="num">{{ row.accounts|intcomma }}</td>
+                        <td class="num">{{ row.avg_balance_per_customer|rwf_compact }}</td>
+                        <td class="num">{{ row.digital_pct }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Branch Network Footprint</h2>
+                <p class="card-subtitle">12 branches ranked by customer count in active filter</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Branch</th>
+                        <th>Region</th>
+                        <th>Type</th>
+                        <th class="num">Customers</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in cust_analytics.branch_rows %}
+                    <tr>
+                        <td><strong>{{ b.branch_name }}</strong> ({{ b.branch_id }})</td>
+                        <td>{{ b.region }}</td>
+                        <td><span class="badge {% if b.branch_type == 'Main' %}badge-navy{% else %}badge-blue{% endif %}">{{ b.branch_type }}</span></td>
+                        <td class="num">{{ b.customer_count|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-toolbar">
+        <div>
+            <h2 class="card-title">Customer Directory</h2>
+            <p class="card-subtitle">Searchable customer records linked to primary branch and tenure</p>
+        </div>
+        <form method="get" class="search-form">
+            {% if filters.segment %}<input type="hidden" name="segment" value="{{ filters.segment }}">{% endif %}
+            {% if filters.region %}<input type="hidden" name="region" value="{{ filters.region }}">{% endif %}
+            {% if filters.gender %}<input type="hidden" name="gender" value="{{ filters.gender }}">{% endif %}
+            {% if filters.account_type %}<input type="hidden" name="account_type" value="{{ filters.account_type }}">{% endif %}
+            {% if filters.channel %}<input type="hidden" name="channel" value="{{ filters.channel }}">{% endif %}
+            {% if filters.loan_status %}<input type="hidden" name="loan_status" value="{{ filters.loan_status }}">{% endif %}
+            <input class="search-input" type="text" name="q" value="{{ search_q }}" placeholder="Search Customer ID, Branch, Region...">
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Customer ID</th>
+                    <th>Segment</th>
+                    <th>Region</th>
+                    <th>Branch</th>
+                    <th>Gender</th>
+                    <th class="num">Age</th>
+                    <th>Age Group</th>
+                    <th>Customer Since</th>
+                    <th class="num">Tenure (Yrs)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in page_obj %}
+                <tr>
+                    <td><strong>{{ c.customer_id }}</strong></td>
+                    <td>{{ c.segment }}</td>
+                    <td>{{ c.region }}</td>
+                    <td>{{ c.branch.branch_name }}</td>
+                    <td>{{ c.gender }}</td>
+                    <td class="num">{{ c.age|floatformat:0 }}{% if c.age_imputed %} <span class="badge badge-warn">Imputed</span>{% endif %}</td>
+                    <td>{{ c.age_group }}</td>
+                    <td>{{ c.customer_since|date:"Y-m-d" }}</td>
+                    <td class="num">{{ c.tenure_years|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9">No customers match the active filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "analytics/partials/pagination.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const p = getPayload();
+if (p.age_groups) {
+    createChart("ageChart", {
+        type: "bar",
+        data: {
+            labels: p.age_groups.labels,
+            datasets: [{ label: "Customers", data: p.age_groups.counts, backgroundColor: BANK_COLORS.blue, borderRadius: 5 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+}
+if (p.tenure) {
+    createChart("tenureChart", {
+        type: "bar",
+        data: {
+            labels: p.tenure.labels,
+            datasets: [{ label: "Customers", data: p.tenure.counts, backgroundColor: BANK_COLORS.navy, borderRadius: 5 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+}
+if (p.gender) {
+    createChart("genderChart", {
+        type: "doughnut",
+        data: {
+            labels: p.gender.labels,
+            datasets: [{ data: p.gender.counts, backgroundColor: [BANK_COLORS.blue, BANK_COLORS.navy], borderWidth: 2, borderColor: "#FFFFFF" }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: "62%" }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,14 @@
+<div class="pagination">
+    <div>
+        Showing page <strong>{{ page_obj.number }}</strong> of <strong>{{ page_obj.paginator.num_pages }}</strong>
+        ({{ page_obj.paginator.count }} total records)
+    </div>
+    <div class="pagination-links">
+        {% if page_obj.has_previous %}
+            <a class="btn btn-outline" href="?page={{ page_obj.previous_page_number }}{% if filters.segment %}&segment={{ filters.segment }}{% endif %}{% if filters.region %}&region={{ filters.region }}{% endif %}{% if filters.gender %}&gender={{ filters.gender }}{% endif %}{% if filters.account_type %}&account_type={{ filters.account_type }}{% endif %}{% if filters.channel %}&channel={{ filters.channel }}{% endif %}{% if filters.loan_status %}&loan_status={{ filters.loan_status }}{% endif %}{% if search_q %}&q={{ search_q }}{% endif %}">Previous</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+            <a class="btn btn-outline" href="?page={{ page_obj.next_page_number }}{% if filters.segment %}&segment={{ filters.segment }}{% endif %}{% if filters.region %}&region={{ filters.region }}{% endif %}{% if filters.gender %}&gender={{ filters.gender }}{% endif %}{% if filters.account_type %}&account_type={{ filters.account_type }}{% endif %}{% if filters.channel %}&channel={{ filters.channel }}{% endif %}{% if filters.loan_status %}&loan_status={{ filters.loan_status }}{% endif %}{% if search_q %}&q={{ search_q }}{% endif %}">Next</a>
+        {% endif %}
+    </div>
+</div>

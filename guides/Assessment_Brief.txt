@@ -1,0 +1,45 @@
+BUSINESS ANALYTICS INTERN ASSESSMENT
+Banking Customer & Business Analytics Case Study
+
+LEVEL: Beginner–Intermediate | PRESENTATION: NEXT TUESDAY | FORMAT: PowerPoint, 20-30 minutes + Q&A
+
+PURPOSE
+This is a learning-focused assessment for a Business Administration graduate preparing for a Master's in Business Analytics.
+You are not expected to demonstrate advanced programming. The main goal is to learn how to turn banking data into useful
+business insights and recommendations.
+
+BUSINESS CONTEXT
+You are a Junior Business Analyst in a bank. Management wants to understand customers, deposits, transactions, digital
+channel usage, loans, opportunities and risks.
+
+CUSTOMER SEGMENTS
+Retail | Corporate | Agribusiness | Institutional Banking | SME
+
+REQUIRED WORK
+1. Business understanding: explain Business Analytics, give 5 banking business questions, identify 3 data-quality issues.
+2. Customer analysis: customer count by segment/region/gender, age analysis, tenure, and identify a growth opportunity.
+3. Account/deposit analysis: total and average balances, by segment/region/account type, top customers, compare customer
+   count versus value.
+4. Transaction analysis: count/value, transaction type, channel, monthly trend, digital usage (Mobile + Internet).
+5. Segment analysis: compare all five segments across customers, balances, transactions, digital usage and lending.
+6. Loan analysis: portfolio, outstanding balance, borrowers, average loan, loan type, segment, region, loan status and
+   non-performing exposure. Suggest two actions to improve performance.
+7. Python basics: use pandas to load data, inspect it, check missing values, calculate simple group summaries and create
+   at least two charts. Advanced Python is NOT required.
+8. Dashboard: Power BI or Excel with KPIs for customers, balances, loans, outstanding loans, transactions and digital
+   adoption; include segment, regional, transaction and loan visuals plus useful filters.
+9. Recommendations: at least 5. Use Finding -> Evidence -> Business Meaning -> Recommendation.
+
+FINAL DELIVERABLES
+- PowerPoint presentation (.pptx)
+- Dashboard (.pbix or Excel)
+- Python notebook/script if Python is used
+- SQL file if SQL is used
+- Short README/summary of approach and findings
+- Cleaned/processed data if created
+
+PRESENTATION NEXT TUESDAY
+20-30 minutes followed by short Q&A. Explain the meaning of the charts; do not only display them.
+
+KEY THINKING MODEL
+I found X in the data -> this may mean Y for the bank -> therefore I recommend Z.

@@ -1,0 +1,73 @@
+WORK-THROUGH GUIDE
+
+1. START WITH THE DATA
+Read the Data_Dictionary first. Understand:
+Branches -> Customers -> Accounts
+Customers -> Transactions
+Customers -> Loans
+Customer_ID is the main link across customer/account/transaction/loan tables.
+
+2. DATA QUALITY
+Check row counts, columns, missing values, duplicate IDs, unexpected categories and unusual financial values.
+Explain how you handled each issue.
+
+3. CUSTOMER ANALYSIS
+Calculate customer count by segment, region and gender; average age by segment; and tenure.
+Ask: what does the customer profile mean for the bank?
+
+4. ACCOUNT/DEPOSIT ANALYSIS
+Join Customers to Accounts using Customer_ID.
+Calculate total/average balance, balance by segment/region/account type and top 10 customers.
+Remember: one customer can have multiple accounts.
+
+5. TRANSACTIONS
+Calculate transaction count/value by type and channel and monthly trends.
+Treat Mobile + Internet as digital channels and compare with other channels.
+Join to Customers to compare digital usage by segment.
+
+6. LOANS
+Calculate total loan amount, outstanding balance, borrowers, average loan size, segment/type/region and status.
+A simple NPL ratio can be calculated as Non-Performing Outstanding Balance / Total Outstanding Balance.
+State your definition clearly.
+
+7. PYTHON STARTER
+import pandas as pd
+import matplotlib.pyplot as plt
+customers = pd.read_csv("Customers.csv")
+accounts = pd.read_csv("Accounts.csv")
+customers.head()
+customers.info()
+customers.isna().sum()
+customers.groupby("Segment")["Age"].mean()
+
+8. DASHBOARD
+Use clear KPI cards, segment visuals, channel analysis, monthly trend, regional balance and loan performance.
+Add filters for Segment, Region, Gender, Account Type, Channel and Loan Status.
+
+9. INSIGHTS
+For every major finding ask:
+What happened? What evidence supports it? Why does it matter? What should the bank do?
+
+10. PPT STRUCTURE
+1 Title
+2 Business problem/objectives
+3 Data/methodology
+4 Customer profile
+5 Segment performance
+6 Deposits/accounts
+7 Transactions/digital
+8 Loans/risk
+9 Dashboard + recommendations
+10 Conclusion/next steps
+
+FINAL CHECK
+[ ] Five segments covered
+[ ] Customer analysis
+[ ] Deposit/account analysis
+[ ] Transaction/digital analysis
+[ ] Loan analysis
+[ ] Python basics
+[ ] Dashboard
+[ ] 5+ recommendations
+[ ] PPT ready
+[ ] 10–15 minute presentation ready for NEXT TUESDAY

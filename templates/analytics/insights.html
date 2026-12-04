@@ -1,0 +1,104 @@
+{% extends "analytics/base.html" %}
+{% load humanize bank_filters %}
+
+{% block title %}Quality, Insights & Q&A | BankAnalytics{% endblock %}
+{% block page_title %}Business Understanding, Data Quality &amp; Recommendations{% endblock %}
+{% block page_subtitle %}Complete assessment deliverables: Business Questions, Data Audit, Strategic Recommendations, and Presentation Q&amp;A{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">1. What Business Analytics Means in Banking</h2>
+                <p class="card-subtitle">Business Understanding &amp; Relational Schema</p>
+            </div>
+            <span class="badge badge-blue">Framework</span>
+        </div>
+        <p style="font-size: 13.5px; color: var(--text-primary); margin-top: 0;">
+            <strong>Business Analytics</strong> turns raw operational banking records (branches, customer profiles, deposit accounts, channel transactions, and loans)
+            into actionable management decisions using the thinking model:
+            <em>Finding (Data) &rarr; Evidence (Metric) &rarr; Business Meaning &rarr; Recommendation.</em>
+        </p>
+        <div style="background: var(--surface-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 14px; font-size: 13px;">
+            <strong>Data Model Linkages:</strong><br>
+            &bull; <code>Branches (12)</code> &rarr; <code>Customers (2,000)</code> via <code>Branch_ID</code><br>
+            &bull; <code>Customers (2,000)</code> &rarr; <code>Accounts (2,543)</code> via <code>Customer_ID</code><br>
+            &bull; <code>Customers (2,000)</code> &rarr; <code>Transactions (12,500)</code> via <code>Customer_ID</code><br>
+            &bull; <code>Customers (2,000)</code> &rarr; <code>Loans (780)</code> via <code>Customer_ID</code>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">2. Five Core Banking Business Questions</h2>
+                <p class="card-subtitle">Questions guiding management decisions across segments &amp; risk</p>
+            </div>
+        </div>
+        <ol style="margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px;">
+            {% for q in assessment.business_questions %}
+                <li>{{ q }}</li>
+            {% endfor %}
+        </ol>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">3. Data Quality Audit (Raw vs. Clean Datasets)</h2>
+            <p class="card-subtitle">Automated inspection comparing original raw CSV extracts against cleaned analytics tables</p>
+        </div>
+        <span class="badge badge-navy">{{ audits|length }} Audited Issues</span>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Source Table</th>
+                    <th>Data Quality Issue</th>
+                    <th>Severity</th>
+                    <th class="num">Affected Rows</th>
+                    <th>Business Impact &amp; Description</th>
+                    <th>Cleaning &amp; Resolution Applied</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in audits %}
+                <tr>
+                    <td><strong>{{ a.table_name }}</strong></td>
+                    <td>{{ a.issue_title }}</td>
+                    <td>
+                        <span class="badge {% if a.severity == 'High' %}badge-risk{% else %}badge-warn{% endif %}">{{ a.severity }}</span>
+                    </td>
+                    <td class="num">{{ a.affected_rows|intcomma }} / {{ a.total_rows|intcomma }}</td>
+                    <td style="white-space: normal; min-width: 240px;">{{ a.description }}</td>
+                    <td style="white-space: normal; min-width: 240px;">{{ a.resolution }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">4. Strategic Recommendations (Finding &rarr; Evidence &rarr; Meaning &rarr; Action)</h2>
+            <p class="card-subtitle">Five data-backed recommendations for bank leadership</p>
+        </div>
+        <a href="{% url 'analytics:export_segments' %}{% if query_string %}?{{ query_string }}{% endif %}" class="btn btn-primary">Download Segment Summary CSV</a>
+    </div>
+    <div class="rec-grid">
+        {% for rec in assessment.recommendations %}
+        <div class="rec-card">
+            <h4>{{ rec.title }}</h4>
+            <div class="rec-row"><strong>Finding &amp; Evidence:</strong> {{ rec.finding }}</div>
+            <div class="rec-row"><strong>Business Meaning:</strong> {{ rec.meaning }}</div>
+            <div class="rec-row" style="margin-bottom: 0;"><strong>Recommendation:</strong> {{ rec.action }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
